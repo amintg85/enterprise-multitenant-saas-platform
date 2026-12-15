@@ -1,0 +1,98 @@
+# Nimbus local stack. Ports are bound to 127.0.0.1 and chosen not to clash with other local projects:
+#   web 8180 · api 8181 · postgres 5434 · redis 6381 · mailpit UI 8125 / SMTP 1125
+# Secrets come from .env (create it with ./scripts/bootstrap-env.sh).
+name: nimbus
+
+services:
+  postgres:
+    image: nimbus-postgres:16
+    build: ./docker/postgres
+    environment:
+      POSTGRES_DB: nimbus
+      POSTGRES_USER: nimbus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/bootstrap-env.sh}
+    ports: ["127.0.0.1:5434:5432"]
+    volumes: [nimbus-postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nimbus -d nimbus"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: nimbus-redis:7
+    build: ./docker/redis
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?run scripts/bootstrap-env.sh}", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6381:6379"]
+    volumes: [nimbus-redis:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:8125:8025", "127.0.0.1:1125:1025"]
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    environment:
+      APP_ENV: demo
+      DATABASE_URL: jdbc:postgresql://postgres:5432/nimbus
+      DATABASE_USERNAME: nimbus
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      JWT_SECRET: ${JWT_SECRET:?run scripts/bootstrap-env.sh}
+      DEMO_WEBHOOK_SECRET: ${DEMO_WEBHOOK_SECRET:?run scripts/bootstrap-env.sh}
+      DEMO_SEED: ${DEMO_SEED:-true}
+      FRONTEND_URL: http://localhost:8180
+      CORS_ORIGINS: http://localhost:8180
+      # Plain-HTTP localhost; production (APP_ENV=production) refuses to start without secure cookies.
+      COOKIE_SECURE: "false"
+      RATE_LIMIT_LOGIN_PER_MINUTE: ${RATE_LIMIT_LOGIN_PER_MINUTE:-30}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_STARTER: ${STRIPE_PRICE_STARTER:-}
+      STRIPE_PRICE_GROWTH: ${STRIPE_PRICE_GROWTH:-}
+      STRIPE_PRICE_ENTERPRISE: ${STRIPE_PRICE_ENTERPRISE:-}
+    ports: ["127.0.0.1:8181:8181"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      mailpit: {condition: service_started}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8181/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_DEMO_SEED: ${DEMO_SEED:-true}
+    ports: ["127.0.0.1:8180:8080"]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz | grep -q ok"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+
+volumes:
+  nimbus-postgres:
+  nimbus-redis:

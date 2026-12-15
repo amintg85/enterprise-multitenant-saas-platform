@@ -1,0 +1,5 @@
+[extend]
+useDefault = true
+[allowlist]
+description = "Exclude local secrets, generated dependencies/build outputs and archived demo scaffold"
+paths = ['''(^|/)\.env$''', '''(^|/)node_modules/''', '''(^|/)target/''', '''(^|/)dist/''', '''(^|/)\.terraform/''', '''(^|/)legacy/''', '''(^|/)\.local/''', '''(^|/)test-results/''', '''(^|/)playwright-report/''']

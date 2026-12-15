@@ -1,0 +1,22 @@
+app:
+  environment: test
+  frontend-url: http://localhost:5180
+  cors-origins: http://localhost:5180
+  jwt:
+    secret: test-only-jwt-secret-0123456789abcdef0123456789
+  cookie:
+    secure: false
+  stripe:
+    webhook-secret: whsec_test_integration_secret
+    demo-webhook-secret: whsec_test_demo_secret
+  demo:
+    seed: false
+  rate-limit:
+    login-per-minute: 1000
+    api-per-minute: 100000
+  mail:
+    enabled: false
+  usage:
+    flush-interval: 1h
+  billing:
+    trial-check-cron: "-"

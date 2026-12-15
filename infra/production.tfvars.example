@@ -1,0 +1,13 @@
+region          = "us-east-1"
+environment     = "portfolio"
+desired_count   = 2
+frontend_url    = "https://nimbus.example.com"
+certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/replace-me"
+stripe_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:replace-me"
+stripe_prices = {
+  starter = "price_test_starter"
+  growth = "price_test_growth"
+  enterprise = "price_test_enterprise"
+}
+# Image variables are supplied by the manually triggered deployment workflow.
+# For local planning, set api_image and web_image to immutable ARM64 ECR image references.

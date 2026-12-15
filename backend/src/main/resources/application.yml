@@ -1,0 +1,145 @@
+# Nimbus API configuration. Every value can be overridden with an environment variable
+# (Spring relaxed binding: app.jwt.secret -> APP_JWT_SECRET). Secrets have no defaults outside the
+# "local" profile, so a misconfigured deployment fails at startup instead of running insecurely.
+spring:
+  application:
+    name: nimbus-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5434/nimbus}
+    username: ${DATABASE_USERNAME:nimbus}
+    password: ${DATABASE_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_SIZE:15}
+      minimum-idle: 2
+      connection-timeout: 5000
+      max-lifetime: 1500000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 50
+        order_inserts: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6381}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1125}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 3000
+      mail.smtp.timeout: 3000
+      mail.smtp.writetimeout: 3000
+  jackson:
+    default-property-inclusion: always
+  mvc:
+    problemdetails:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${PORT:8181}
+  shutdown: graceful
+  forward-headers-strategy: native
+  error:
+    include-stacktrace: never
+    include-message: never
+  tomcat:
+    max-swallow-size: 2MB
+    max-http-form-post-size: 1MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+  default-produces-media-type: application/json
+
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
+  level:
+    org.hibernate.SQL: warn
+    com.stripe: warn
+
+app:
+  environment: ${APP_ENV:production}
+  frontend-url: ${FRONTEND_URL:http://localhost:8180}
+  cors-origins: ${CORS_ORIGINS:http://localhost:8180}
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: ${JWT_ISSUER:nimbus}
+    access-ttl: ${JWT_ACCESS_TTL:15m}
+    refresh-ttl: ${JWT_REFRESH_TTL:14d}
+  cookie:
+    secure: ${COOKIE_SECURE:true}
+    name: ${COOKIE_NAME:nimbus_rt}
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    allow-live-keys: ${STRIPE_ALLOW_LIVE_KEYS:false}
+    demo-webhook-secret: ${DEMO_WEBHOOK_SECRET}
+    prices:
+      starter: ${STRIPE_PRICE_STARTER:}
+      growth: ${STRIPE_PRICE_GROWTH:}
+      enterprise: ${STRIPE_PRICE_ENTERPRISE:}
+  demo:
+    seed: ${DEMO_SEED:false}
+  rate-limit:
+    login-per-minute: ${RATE_LIMIT_LOGIN_PER_MINUTE:10}
+    api-per-minute: ${RATE_LIMIT_API_PER_MINUTE:300}
+  mail:
+    from: ${MAIL_FROM:Nimbus <no-reply@nimbus.local>}
+    enabled: ${MAIL_ENABLED:true}
+
+---
+# Local development (mvn spring-boot:run with SPRING_PROFILES_ACTIVE=local): fixed dev-only secrets,
+# demo data, insecure cookies over plain http://localhost.
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    password: ${DATABASE_PASSWORD:nimbus-local-dev}
+app:
+  environment: local
+  frontend-url: ${FRONTEND_URL:http://localhost:5180}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5180,http://localhost:8180}
+  jwt:
+    secret: ${JWT_SECRET:dev-only-local-jwt-secret-change-me-0123456789}
+  cookie:
+    secure: false
+  stripe:
+    demo-webhook-secret: ${DEMO_WEBHOOK_SECRET:whsec_dev_only_local_demo_secret}
+  demo:
+    seed: ${DEMO_SEED:true}
+  rate-limit:
+    login-per-minute: ${RATE_LIMIT_LOGIN_PER_MINUTE:30}

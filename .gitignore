@@ -1,0 +1,22 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+target/
+*.tsbuildinfo
+.DS_Store
+playwright-report/
+test-results/
+.terraform/
+*.tfstate*
+*.tfplan
+.local/
+# Archived first scaffold: kept on disk, not part of the product
+legacy/
+*.tfvars
+!*.tfvars.example
+backend.production.hcl
+docs/*-scan.json
+docs/*-scan.sarif
+docs/*-scan.txt
