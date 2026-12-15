@@ -36,7 +36,7 @@ curl -i -b "$jar" -c "$jar" -X POST http://localhost:8181/api/auth/refresh \
   -H 'X-Requested-With: fetch'
 ```
 
-Refresh and logout send the HttpOnly cookie and X-Requested-With header. Omit the bearer token on those requests so an expired access token cannot block cookie rotation or revocation.
+Refresh and logout send the HttpOnly cookie and X-Requested-With header. Omit the bearer token on those requests so an expired access token cannot block cookie rotation or revocation. Refresh returns 204 with no body when there is no refresh cookie, and 401 when the cookie is invalid or expired.
 
 Access tokens expire after 15 minutes by default. Refresh tokens are opaque random values stored hashed in PostgreSQL and rotated on refresh. Tokens and cookies are secrets; avoid committing curl cookie jars. Changes to account and role state take effect through live request checks.
 
@@ -48,8 +48,8 @@ Events are verified against the raw body using the configured signing secret and
 
 Handled events include `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Demo checkout signs equivalent local events with a separate local demo secret. Live-mode events are not used for this portfolio.
 
-Choosing the same plan while a checkout is open resumes the existing session. A different plan conflicts while that checkout is pending. A signed checkout must match an open session, its organization and requested plan, and have a settled payment status.
+Choosing the same plan while a checkout is open resumes the existing session. Choosing a different plan expires the open checkout and starts a new one. If a Stripe checkout is pending but Stripe is no longer configured, the request returns 409. A signed checkout must match an open session, its organization and requested plan, and have a settled payment status.
 
-**Integration verification boundary**
+### Integration verification boundary
 
- signature rejection, duplicate-event behavior, and demo subscription lifecycle are executable without contacting Stripe. Hosted Stripe test checkout and real delivery ordering require a test account/webhook configuration and are not represented as executed external payments.
+Signature rejection, duplicate-event behavior, and demo subscription lifecycle are executable without contacting Stripe. Hosted Stripe test checkout and real delivery ordering require a test account/webhook configuration and are not represented as executed external payments.

@@ -109,6 +109,7 @@ See [FINAL_AUDIT_REPORT](FINAL_AUDIT_REPORT.md) for actual executed results, def
 - [API contracts and security](docs/API.md)
 - [AWS/Terraform deployment guide](infra/README.md)
 - [Dependency findings and fixes](docs/DEPENDENCY_FINDINGS.md)
+- [Third-party licenses](docs/THIRD_PARTY.md)
 - [Portfolio copy](docs/PORTFOLIO.md)
 - [Screenshot gallery](docs/SCREENSHOTS.md)
 
