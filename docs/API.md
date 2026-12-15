@@ -38,9 +38,11 @@ curl -i -b "$jar" -c "$jar" -X POST http://localhost:8181/api/auth/refresh \
 
 Refresh and logout send the HttpOnly cookie and X-Requested-With header. Omit the bearer token on those requests so an expired access token cannot block cookie rotation or revocation. Refresh returns 204 with no body when there is no refresh cookie, and 401 when the cookie is invalid or expired.
 
+Passwords need 12 to 72 characters with letters plus numbers or symbols. The published demo password is refused for new accounts and password changes, and never signs in when `APP_ENV=production`.
+
 Access tokens expire after 15 minutes by default. Refresh tokens are opaque random values stored hashed in PostgreSQL and rotated on refresh. Tokens and cookies are secrets; avoid committing curl cookie jars. Changes to account and role state take effect through live request checks.
 
-Errors use Problem Details with a safe `detail`, optional validation `errors`, code, and request ID. Typical statuses: 400 validation, 401 missing/expired session, 403 insufficient role, 404 missing/scoped-out resource, 409 state conflict, 429 rate/quota limit, 503 unconfigured integration.
+Errors use Problem Details with a safe `detail`, optional validation `errors`, code, and request ID. Typical statuses: 400 validation or weak password, 401 missing/expired session, 403 insufficient role, 404 missing/scoped-out resource, 409 state conflict, 429 rate/quota limit, 503 unconfigured integration.
 
 ## Stripe webhook verification
 

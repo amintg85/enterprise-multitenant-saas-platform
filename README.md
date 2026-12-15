@@ -33,7 +33,7 @@ Stop with `docker compose stop`; start again with `docker compose up -d --wait`.
 
 ## Demo accounts
 
-All seeded demo accounts use **`Nimbus-demo-2026!`**. These are intentionally public, local-only portfolio credentials, not production secrets.
+All seeded demo accounts use **`Nimbus-demo-2026!`**. These are intentionally public, local-only portfolio credentials, not production secrets. In production mode the API rejects this password and refuses to start if demo seeding is on or the database contains demo data.
 
 | Account | Role / workspace |
 | --- | --- |
@@ -109,10 +109,14 @@ See [FINAL_AUDIT_REPORT](FINAL_AUDIT_REPORT.md) for actual executed results, def
 - [API contracts and security](docs/API.md)
 - [AWS/Terraform deployment guide](infra/README.md)
 - [Dependency findings and fixes](docs/DEPENDENCY_FINDINGS.md)
-- [Third-party licenses](docs/THIRD_PARTY.md)
+- [Third-party licenses and notices](docs/THIRD_PARTY.md)
 - [Portfolio copy](docs/PORTFOLIO.md)
 - [Screenshot gallery](docs/SCREENSHOTS.md)
 
 The source lives in `backend/` and `frontend/`; `docker/` holds the patched PostgreSQL and Redis images. The root Docker Compose and GitHub Actions configurations target only the current implementation.
 
 CI executes unit/integration tests, frontend checks, browser workflows, container scans, and Terraform validation. AWS deployment is a separate manually triggered workflow using the `production` environment. Configure required reviewers before enabling it. Nothing is pushed or provisioned automatically by local development.
+
+## License
+
+[MIT](LICENSE), Copyright (c) 2026 Rehan Amin. Third-party components keep their own licenses; see [third-party software](docs/THIRD_PARTY.md).

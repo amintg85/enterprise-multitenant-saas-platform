@@ -1,6 +1,7 @@
 package com.nimbus.saas.service;
 
 import com.nimbus.saas.config.AppProperties;
+import com.nimbus.saas.demo.DemoDataSeeder;
 import com.nimbus.saas.domain.Enums.SubscriptionStatus;
 import com.nimbus.saas.domain.Membership;
 import com.nimbus.saas.domain.Organization;
@@ -115,7 +116,8 @@ public class AuthService {
                     "Sign-in attempt while the account is temporarily locked", Map.of());
             throw invalidCredentials();
         }
-        if (!passwords.matches(password, user.getPasswordHash()) || !user.isActive()) {
+        boolean publishedPassword = props.production() && DemoDataSeeder.DEMO_PASSWORD.equals(password);
+        if (!passwords.matches(password, user.getPasswordHash()) || !user.isActive() || publishedPassword) {
             int failures = user.getFailedLogins() + 1;
             if (failures >= MAX_FAILED_LOGINS) {
                 user.setLockedUntil(now.plus(LOCKOUT));
@@ -320,6 +322,9 @@ public class AuthService {
         int bytes = password.getBytes(StandardCharsets.UTF_8).length;
         if (password.length() < 12 || bytes > 72) {
             throw weak("Use between 12 and 72 characters.");
+        }
+        if (DemoDataSeeder.DEMO_PASSWORD.equalsIgnoreCase(password)) {
+            throw weak("This is the published demo password. Choose a different one.");
         }
         boolean letter = password.chars().anyMatch(Character::isLetter);
         boolean other = password.chars().anyMatch(c -> !Character.isLetter(c));

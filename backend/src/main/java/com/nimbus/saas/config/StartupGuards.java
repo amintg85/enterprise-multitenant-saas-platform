@@ -1,24 +1,40 @@
 package com.nimbus.saas.config;
 
+import com.nimbus.saas.demo.DemoDataSeeder;
 import java.nio.charset.StandardCharsets;
-import org.springframework.boot.context.event.ApplicationStartedEvent;
-import org.springframework.context.event.EventListener;
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** Refuses to run production with development secrets, demo data or live Stripe keys that were not explicitly allowed. */
+/**
+ * Refuses to run production with development secrets, demo data or live Stripe keys that were not explicitly allowed.
+ * Runs after migrations and before the web server accepts requests.
+ */
 @Component
-public class StartupGuards {
+public class StartupGuards implements SmartInitializingSingleton {
     static final String DEV_SECRET_MARKER = "dev-only";
 
     private final AppProperties props;
+    private final JdbcTemplate jdbc;
 
-    public StartupGuards(AppProperties props) {
+    public StartupGuards(AppProperties props, JdbcTemplate jdbc) {
         this.props = props;
+        this.jdbc = jdbc;
     }
 
-    @EventListener(ApplicationStartedEvent.class)
-    public void check() {
+    @Override
+    public void afterSingletonsInstantiated() {
         validate(props);
+        if (props.production() && hasDemoData()) {
+            throw new IllegalStateException("Production refuses a database that contains demo accounts or tenants; use a separate database");
+        }
+    }
+
+    /** A database seeded earlier in demo mode still holds accounts whose password is published in the README. */
+    private boolean hasDemoData() {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from organizations where demo) or exists (select 1 from users where email = ?)",
+                Boolean.class, DemoDataSeeder.SUPER_ADMIN_EMAIL));
     }
 
     static void validate(AppProperties props) {

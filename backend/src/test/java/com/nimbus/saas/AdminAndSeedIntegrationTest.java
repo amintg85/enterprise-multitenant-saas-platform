@@ -1,6 +1,7 @@
 package com.nimbus.saas;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import tools.jackson.databind.JsonNode;
 import com.nimbus.saas.config.AppProperties;
+import com.nimbus.saas.config.StartupGuards;
 import com.nimbus.saas.demo.DemoDataSeeder;
 import java.time.Clock;
 import java.util.Map;
@@ -50,6 +52,17 @@ class AdminAndSeedIntegrationTest extends IntegrationTest {
                 Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from customers c join organizations o on o.id = c.organization_id where o.slug = 'lumen-health'",
                 Integer.class)).isGreaterThanOrEqualTo(140); // other tests in this class may add customers
+    }
+
+    @Test
+    void productionRefusesADatabaseWithDemoAccounts() {
+        AppProperties production = new AppProperties("production", props.frontendUrl(), props.corsOrigins(),
+                new AppProperties.Jwt("prod-secret-" + "x".repeat(40), props.jwt().issuer(), props.jwt().accessTtl(), props.jwt().refreshTtl()),
+                new AppProperties.Cookie(true, props.cookie().name()),
+                new AppProperties.Stripe("sk_test_1", "whsec_1", false, props.stripe().demoWebhookSecret(), props.stripe().prices()),
+                new AppProperties.Demo(false), props.rateLimit(), props.mail());
+        assertThatThrownBy(() -> new StartupGuards(production, jdbc).afterSingletonsInstantiated()).hasMessageContaining("demo accounts");
+        new StartupGuards(props, jdbc).afterSingletonsInstantiated(); // outside production the same database is fine
     }
 
     @Test

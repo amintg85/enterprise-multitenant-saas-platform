@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
   Browser[React SPA / TanStack Query] --> Web[Non-root Nginx :8180]
-  Web --> API[Java 21 / Spring Boot :8181]
+  Web --> API[Java 21 / Spring Boot 4 :8181]
   API --> Security[JWT verification / live membership / RBAC]
   Security --> Tenant[Tenant context / Hibernate TenantId / explicit ownership checks]
   Tenant --> PG[(PostgreSQL 16)]
@@ -20,6 +20,17 @@ flowchart LR
 ```
 
 Stateless API processes share PostgreSQL and Redis. The access JWT resides in browser memory, not localStorage. The refresh cookie is HttpOnly, SameSite=Strict and path-scoped to authentication endpoints; production requires Secure cookies. Role/account/organization state is re-read for each authenticated request. CORS is allowlisted and cookie-sensitive endpoints require a custom header.
+
+## Production safeguards
+
+`APP_ENV` defaults to `production`. After migrations and before accepting requests, the API checks its configuration and stops if any of these is true in production:
+
+- demo seeding is on, or the database contains demo tenants or the demo administrator
+- the JWT secret is a development value (a minimum length applies in every mode)
+- cookies are not marked Secure
+- Stripe or its webhook signing secret is not configured
+
+Live Stripe keys are refused in every mode unless explicitly allowed. As a second layer, production never accepts the published demo password, and the default web image leaves out the demo account shortcuts.
 
 ## Tenant isolation
 

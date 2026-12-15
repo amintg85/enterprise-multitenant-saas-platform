@@ -119,6 +119,7 @@ class SecurityUnitTest {
         assertThatThrownBy(() -> AuthService.validatePassword("onlylettersherexx", "a@b.c")).hasMessageContaining("Mix");
         assertThatThrownBy(() -> AuthService.validatePassword("123456789012345", "a@b.c")).hasMessageContaining("Mix");
         assertThatThrownBy(() -> AuthService.validatePassword("mayachen-2026-ok", "mayachen@lumen.example")).hasMessageContaining("email");
+        assertThatThrownBy(() -> AuthService.validatePassword("Nimbus-demo-2026!", "a@b.c")).hasMessageContaining("published demo password");
         // bcrypt only reads 72 bytes; longer (multi-byte) input is refused rather than silently truncated.
         assertThatThrownBy(() -> AuthService.validatePassword("é".repeat(40) + "1", "a@b.c")).hasMessageContaining("72");
     }

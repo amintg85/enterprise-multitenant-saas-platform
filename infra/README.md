@@ -25,6 +25,10 @@ Validation checks HCL/provider schema, not AWS permissions, account quotas, cert
 
 Run `terraform init -backend-config=backend.production.hcl`, review a saved `terraform plan`, and apply only after approval. The manual GitHub workflow is an opt-in deployment mechanism; no local audit command invokes it.
 
+## Use a new database
+
+Deploy with an empty database. Never restore a local demo database into production: the API refuses to start if it finds demo data. The task definition already sets `APP_ENV=production`, `DEMO_SEED=false` and secure cookies. Build the web image without `VITE_DEMO_SEED`, as the deployment workflow does.
+
 ## Operating and cost considerations
 
 This architecture incurs recurring ALB, NAT, Fargate, RDS Multi-AZ, ElastiCache, log, secret, and storage charges. No resources were provisioned during development/audit. One NAT gateway is used to keep the reference compact; multi-AZ outbound resilience would require one NAT per AZ and adjusted routes. Add WAF, alarms/notifications, flow/access log destinations, load testing, backup restoration drills, and organization-specific compliance controls before production use.

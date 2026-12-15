@@ -96,6 +96,19 @@ class AuthServiceTest {
     }
 
     @Test
+    void productionRejectsThePublishedDemoPassword() {
+        User u = user("Nimbus-demo-2026!");
+        when(users.findByEmailForUpdate("person@example.test")).thenReturn(Optional.of(u));
+        assertThat(auth.login("person@example.test", "Nimbus-demo-2026!", new AuthService.ClientInfo("127.0.0.1", "JUnit"))).isNotNull();
+
+        AppProperties production = SecurityUnitTest.props("production", SecurityUnitTest.SECRET, false, true, "sk_test_1", "whsec_1");
+        Clock clock = Clock.fixed(now, ZoneOffset.UTC);
+        AuthService live = new AuthService(users, organizations, memberships, plans, refreshTokens, encoder, new JwtService(production, clock),
+                audit, notifications, production, clock);
+        assertThatThrownBy(() -> live.login("person@example.test", "Nimbus-demo-2026!", null)).hasMessage("Invalid email or password.");
+    }
+
+    @Test
     void unknownEmailStillRunsAPasswordCheck() {
         when(users.findByEmailForUpdate(anyString())).thenReturn(Optional.empty());
         long start = System.nanoTime();

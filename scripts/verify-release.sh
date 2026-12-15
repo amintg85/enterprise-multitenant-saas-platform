@@ -56,7 +56,7 @@ else
 fi
 check stack "${compose[@]}" up -d --build --wait
 check services "${compose[@]}" ps
-check readiness curl -fsS http://localhost:8181/actuator/health/readiness
+check readiness curl -fsS http://127.0.0.1:8181/actuator/health/readiness
 check dependencies node -e 'fetch("http://localhost:8180/api/health").then(r=>r.json()).then(h=>{console.log(h);if(h.status!=="ok"||h.database!=="up"||h.redis!=="up")process.exit(1)})'
 check postgres "${compose[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -U nimbus -d nimbus -c 'select version()'
 check redis "${compose[@]}" exec -T redis sh -ec 'export REDISCLI_AUTH="$REDIS_PASSWORD"; redis-cli ping | grep -x PONG; redis-cli info server | grep redis_version'
